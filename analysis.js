@@ -80,7 +80,7 @@ const SahamNegar = (() => {
     if (price <= 0) return { error: "قیمت پایانی نامعتبر است." };
 
     const ema20 = ema(closes, 20).at(-1);
-    const ema50 = ema(closes, 30).at(-1);
+    const ema50 = ema(closes, 50).at(-1);
     const rsiValue = rsi(closes);
     const macdValue = macd(closes);
     const bands = bollinger(closes);
