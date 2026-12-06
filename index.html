@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101b2d">
+<title>سهام‌نگر هوشمند</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#e8eef8;font-family:Tahoma,Arial,sans-serif}
+header{background:#142238;padding:20px;border-bottom:1px solid #293b55}
+h1{font-size:23px;margin:0 0 8px;color:#62d6b1}
+small{color:#aab8ca}
+main{max-width:1000px;margin:auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:#15243a;border:1px solid #293e59;border-radius:13px;padding:15px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 14px}
+.metric{font-size:23px;font-weight:bold;color:#62d6b1}
+label{display:block;color:#b8c5d6;font-size:13px;margin:10px 0 6px}
+input,select{width:100%;padding:12px;border-radius:9px;border:1px solid #40536c;background:#0c1728;color:white;font-size:15px}
+button{border:0;border-radius:9px;padding:12px 15px;background:#1eaf8c;color:white;font-weight:bold;font-size:14px;cursor:pointer;margin-top:12px}
+button.secondary{background:#30445f}
+button.danger{background:#a94350}
+nav{display:flex;gap:8px;overflow:auto;margin:15px 0}
+nav button{white-space:nowrap;margin:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:11px 6px;border-bottom:1px solid #30445a;text-align:right}
+th{color:#8edfc7}
+.green{color:#62d6b1}.red{color:#ff8585}.muted{color:#9eafc4}
+.notice{background:#332c19;color:#f1d99a;padding:12px;border-radius:9px;font-size:12px;line-height:2}
+.section{display:none}.section.active{display:block}
+footer{text-align:center;color:#71839b;padding:25px;font-size:12px}
+@media(max-width:500px){.grid{grid-template-columns:1fr}main{padding:11px}}
+</style>
+</head>
+<body>
+<header>
+<h1>سهام‌نگر هوشمند</h1>
+<small>سامانه تحلیل و مدیریت معاملات بورس ایران</small>
+</header>
+<main>
+<div class="grid">
+<div class="card"><small>سرمایه معاملاتی</small><div class="metric" id="capitalView">۱۰۰,۰۰۰,۰۰۰ تومان</div></div>
+<div class="card"><small>وضعیت سامانه</small><div class="metric" style="font-size:17px">نسخه آزمایشی</div></div>
+</div>
+
+<nav>
+<button onclick="show('dashboard')">داشبورد</button>
+<button class="secondary" onclick="show('scanner')">اسکن بازار</button>
+<button class="secondary" onclick="show('analysis')">تحلیل سهم</button>
+<button class="secondary" onclick="show('portfolio')">سبد من</button>
+<button class="secondary" onclick="show('settings')">تنظیمات</button>
+</nav>
+
+<section id="dashboard" class="section active">
+<div class="card">
+<h2>نمای کلی بازار</h2>
+<p class="muted">برای تحلیل معتبر، ابتدا باید منبع داده زنده بازار متصل شود.</p>
+<div class="notice">در این نسخه هنوز قیمت‌ها و سیگنال‌های زنده دریافت نمی‌شوند. هیچ عدد نمایشی را مبنای خرید و فروش قرار ندهید.</div>
+</div>
+<div class="card">
+<h2>امکانات موتور تحلیل</h2>
+<p>✓ RSI و MACD</p><p>✓ میانگین‌های متحرک EMA و SMA</p>
+<p>✓ باند بولینگر و استوکاستیک</p>
+<p>✓ ADX، CCI، ATR، MFI و OBV</p>
+<p>✓ حمایت، مقاومت و الگوهای کندلی</p>
+<p>✓ تابلوخوانی، اخبار و اطلاعات کدال</p>
+<p>✓ مدیریت سرمایه و کنترل ریسک</p>
+</div>
+</section>
+
+<section id="scanner" class="section">
+<div class="card">
+<h2>اسکن فرصت‌های بازار</h2>
+<p class="muted">اسکن واقعی کل نمادها پس از اتصال سرویس داده فعال می‌شود.</p>
+<button onclick="alert('اتصال منبع داده بازار هنوز انجام نشده است.')">بررسی اتصال داده</button>
+</div>
+</section>
+
+<section id="analysis" class="section">
+<div class="card">
+<h2>محاسبه برنامه معامله</h2>
+<label>نام نماد</label><input id="symbol" placeholder="مثلاً وبملت">
+<label>قیمت فرضی ورود (تومان)</label><input id="entry" type="number" placeholder="مثلاً ۱۰۰۰">
+<label>حد ضرر (تومان)</label><input id="stop" type="number">
+<label>هدف اول (تومان)</label><input id="target" type="number">
+<label>سرمایه کل (تومان)</label><input id="capital" type="number" value="100000000">
+<label>درصد ریسک مجاز هر معامله</label><input id="risk" type="number" value="1" min="0.1" max="5" step="0.1">
+<button onclick="calculate()">محاسبه مدیریت ریسک</button>
+<div id="result" class="card" style="margin-top:15px;display:none"></div>
+</div>
+</section>
+
+<section id="portfolio" class="section">
+<div class="card">
+<h2>سبد معاملاتی</h2>
+<label>نماد</label><input id="pSymbol" placeholder="نماد">
+<label>مبلغ خرید (تومان)</label><input id="pAmount" type="number">
+<button onclick="addStock()">افزودن به سبد</button>
+<div style="overflow:auto;margin-top:15px">
+<table><thead><tr><th>نماد</th><th>مبلغ خرید</th><th>عملیات</th></tr></thead><tbody id="stocks"></tbody></table>
+</div>
+</div>
+</section>
+
+<section id="settings" class="section">
+<div class="card">
+<h2>تنظیمات سرمایه</h2>
+<label>سرمایه پیش‌فرض (تومان)</label>
+<input id="capitalSetting" type="number" value="100000000">
+<button onclick="saveCapital()">ذخیره سرمایه</button>
+<p class="muted">تنظیمات این نسخه فقط در همین مرورگر ذخیره می‌شوند.</p>
+</div>
+</section>
+</main>
+<footer>سهام‌نگر هوشمند | نسخه اولیه رابط کاربری</footer>
+<script>
+function show(id){
+document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+}
+function calculate(){
+const e=+document.getElementById('entry').value;
+const s=+document.getElementById('stop').value;
+const t=+document.getElementById('target').value;
+const c=+document.getElementById('capital').value;
+const r=+document.getElementById('risk').value;
+const box=document.getElementById('result');
+if(!e||!s||!t||!c||e<=s||t<=e||r<=0){
+alert('لطفاً قیمت‌ها و سرمایه را درست وارد کنید. حد ضرر باید پایین‌تر از ورود و هدف بالاتر از ورود باشد.');
+return;
+}
+const riskMoney=c*r/100;
+const quantity=Math.floor(riskMoney/(e-s));
+const cost=quantity*e;
+const profit=quantity*(t-e);
+box.style.display='block';
+box.innerHTML='<h2>نتیجه محاسبه</h2>'+
+'<p>تعداد پیشنهادی بر اساس ریسک: <b>'+quantity.toLocaleString('fa-IR')+'</b> سهم</p>'+
+'<p>ارزش خرید: <b>'+cost.toLocaleString('fa-IR')+'</b> تومان</p>'+
+'<p>ریسک تقریبی: <b class="red">'+riskMoney.toLocaleString('fa-IR')+'</b> تومان</p>'+
+'<p>سود احتمالی تا هدف اول: <b class="green">'+profit.toLocaleString('fa-IR')+'</b> تومان</p>'+
+'<p>نسبت سود به زیان: <b>'+( (t-e)/(e-s)).toFixed(2)+'</b></p>'+
+'<small>این محاسبه آموزشی است و کارمزد، لغزش قیمت و محدودیت‌های بازار را لحاظ نمی‌کند.</small>';
+}
+function addStock(){
+const s=document.getElementById('pSymbol').value.trim();
+const a=+document.getElementById('pAmount').value;
+if(!s||a<=0){alert('نماد و مبلغ خرید را وارد کنید');return;}
+const items=JSON.parse(localStorage.getItem('sn_stocks')||'[]');
+items.push({s,a});
+localStorage.setItem('sn_stocks',JSON.stringify(items));
+renderStocks();
+document.getElementById('pSymbol').value='';
+document.getElementById('pAmount').value='';
+}
+function renderStocks(){
+const items=JSON.parse(localStorage.getItem('sn_stocks')||'[]');
+document.getElementById('stocks').innerHTML=items.map((x,i)=>'<tr><td>'+escapeHtml(x.s)+'</td><td>'+x.a.toLocaleString('fa-IR')+'</td><td><button class="danger" onclick="removeStock('+i+')">حذف</button></td></tr>').join('');
+}
+function removeStock(i){
+const items=JSON.parse(localStorage.getItem('sn_stocks')||'[]');
+items.splice(i,1);
+localStorage.setItem('sn_stocks',JSON.stringify(items));
+renderStocks();
+}
+function escapeHtml(s){
+return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function saveCapital(){
+const c=+document.getElementById('capitalSetting').value;
+if(c<=0){alert('سرمایه معتبر وارد کنید');return;}
+localStorage.setItem('sn_capital',c);
+document.getElementById('capitalView').textContent=c.toLocaleString('fa-IR')+' تومان';
+alert('سرمایه ذخیره شد');
+}
+const saved=localStorage.getItem('sn_capital');
+if(saved){
+document.getElementById('capitalSetting').value=saved;
+document.getElementById('capitalView').textContent=(+saved).toLocaleString('fa-IR')+' تومان';
+}
+renderStocks();
+</script>
+</body>
+</html>
