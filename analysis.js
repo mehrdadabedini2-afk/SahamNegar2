@@ -1,163 +1,174 @@
 
 const SahamNegar = (() => {
-  const average = a => a.reduce((s, v) => s + v, 0) / a.length;
+  const avg = a => a.reduce((s,v)=>s+v,0)/a.length;
 
-  function ema(values, period) {
-    if (values.length < period) return [];
-    const k = 2 / (period + 1);
-    let result = [average(values.slice(0, period))];
-    for (let i = period; i < values.length; i++) {
-      result.push(values[i] * k + result.at(-1) * (1 - k));
-    }
-    return result;
+  function ema(a,p){
+    if(a.length<p)return [];
+    const k=2/(p+1);
+    let out=[avg(a.slice(0,p))];
+    for(let i=p;i<a.length;i++)
+      out.push(a[i]*k+out[out.length-1]*(1-k));
+    return out;
   }
 
-  function rsi(values, period = 14) {
-    if (values.length <= period) return null;
-    let gain = 0, loss = 0;
-    for (let i = 1; i <= period; i++) {
-      const change = values[i] - values[i - 1];
-      gain += Math.max(change, 0);
-      loss += Math.max(-change, 0);
+  function rsi(a,p=14){
+    if(a.length<=p)return null;
+    let g=0,l=0;
+    for(let i=1;i<=p;i++){
+      const d=a[i]-a[i-1];
+      g+=Math.max(d,0);
+      l+=Math.max(-d,0);
     }
-    let avgGain = gain / period;
-    let avgLoss = loss / period;
-
-    for (let i = period + 1; i < values.length; i++) {
-      const change = values[i] - values[i - 1];
-      avgGain = (avgGain * (period - 1) + Math.max(change, 0)) / period;
-      avgLoss = (avgLoss * (period - 1) + Math.max(-change, 0)) / period;
+    g/=p;l/=p;
+    for(let i=p+1;i<a.length;i++){
+      const d=a[i]-a[i-1];
+      g=(g*(p-1)+Math.max(d,0))/p;
+      l=(l*(p-1)+Math.max(-d,0))/p;
     }
-
-    if (avgLoss === 0) return 100;
-    return 100 - 100 / (1 + avgGain / avgLoss);
+    if(l===0)return 100;
+    return 100-100/(1+g/l);
   }
 
-  function macd(values) {
-    const fast = ema(values, 12);
-    const slow = ema(values, 26);
-    if (!fast.length || !slow.length) return null;
-
-    const line = fast.slice(fast.length - slow.length)
-      .map((v, i) => v - slow[i]);
-
-    const signal = ema(line, 9);
+  function macd(a){
+    const f=ema(a,12),s=ema(a,26);
+    if(!f.length||!s.length)return null;
+    const line=f.slice(f.length-s.length).map((v,i)=>v-s[i]);
+    const signal=ema(line,9);
+    if(!signal.length)return null;
     return {
-      line: line.at(-1),
-      signal: signal.at(-1),
-      histogram: line.at(-1) - signal.at(-1)
+      line:line.at(-1),
+      signal:signal.at(-1),
+      histogram:line.at(-1)-signal.at(-1)
     };
   }
 
-  function bollinger(values, period = 20) {
-    if (values.length < period) return null;
-    const sample = values.slice(-period);
-    const mid = average(sample);
-    const variance = average(sample.map(v => (v - mid) ** 2));
-    const sd = Math.sqrt(variance);
-    return {
-      upper: mid + 2 * sd,
-      middle: mid,
-      lower: mid - 2 * sd
-    };
+  function bollinger(a,p=20){
+    if(a.length<p)return null;
+    const x=a.slice(-p),m=avg(x);
+    const sd=Math.sqrt(avg(x.map(v=>(v-m)**2)));
+    return {upper:m+2*sd,middle:m,lower:m-2*sd};
   }
 
-  function analyze(candles) {
-    if (!Array.isArray(candles) || candles.length < 35) {
-      return { error: "حداقل ۳۵ کندل معتبر لازم است." };
+  function atr(c,p=14){
+    if(c.length<=p)return null;
+    const tr=[];
+    for(let i=1;i<c.length;i++){
+      tr.push(Math.max(
+        c[i].high-c[i].low,
+        Math.abs(c[i].high-c[i-1].close),
+        Math.abs(c[i].low-c[i-1].close)
+      ));
     }
+    return avg(tr.slice(-p));
+  }
 
-    const closes = candles.map(c => Number(c.close));
-    const highs = candles.map(c => Number(c.high));
-    const lows = candles.map(c => Number(c.low));
-    const volumes = candles.map(c => Number(c.volume));
+  function stochastic(c,p=14){
+    if(c.length<p)return null;
+    const x=c.slice(-p);
+    const high=Math.max(...x.map(v=>v.high));
+    const low=Math.min(...x.map(v=>v.low));
+    if(high===low)return 50;
+    return ((c.at(-1).close-low)/(high-low))*100;
+  }
 
-    if ([...closes, ...highs, ...lows, ...volumes].some(v => !Number.isFinite(v) || v < 0)) {
-      return { error: "اطلاعات کندل نامعتبر است." };
-    }
+  function analyze(candles){
+    if(!Array.isArray(candles)||candles.length<50)
+      return {error:"حداقل ۵۰ کندل معتبر لازم است."};
 
-    const price = closes.at(-1);
-    if (price <= 0) return { error: "قیمت پایانی نامعتبر است." };
+    const valid=candles.every(c=>
+      Number.isFinite(Number(c.close)) &&
+      Number.isFinite(Number(c.high)) &&
+      Number.isFinite(Number(c.low)) &&
+      Number.isFinite(Number(c.volume)) &&
+      Number(c.close)>0 &&
+      Number(c.high)>=Number(c.low) &&
+      Number(c.volume)>=0
+    );
 
-    const ema20 = ema(closes, 20).at(-1);
-    const ema50 = ema(closes, 50).at(-1);
-    const rsiValue = rsi(closes);
-    const macdValue = macd(closes);
-    const bands = bollinger(closes);
-    const avgVolume = average(volumes.slice(-20));
-    const volumeRatio = avgVolume > 0 ? volumes.at(-1) / avgVolume : null;
+    if(!valid)return {error:"اطلاعات کندل نامعتبر است."};
 
-    let score = 0;
-    const signals = [];
+    const c=candles.map(x=>({
+      close:Number(x.close),
+      high:Number(x.high),
+      low:Number(x.low),
+      volume:Number(x.volume)
+    }));
 
-    if (price > ema20) {
-      score += 15;
-      signals.push("قیمت بالاتر از EMA20");
-    } else {
-      score -= 10;
-      signals.push("قیمت پایین‌تر از EMA20");
-    }
+    const closes=c.map(x=>x.close);
+    const volumes=c.map(x=>x.volume);
+    const price=closes.at(-1);
 
-    if (price > ema50) score += 15;
-    else score -= 10;
+    const e20=ema(closes,20).at(-1);
+    const e50=ema(closes,50).at(-1);
+    const rv=rsi(closes);
+    const mc=macd(closes);
+    const bb=bollinger(closes);
+    const av=avg(volumes.slice(-20));
+    const vr=av>0?volumes.at(-1)/av:null;
+    const volatility=atr(c);
+    const st=stochastic(c);
 
-    if (rsiValue >= 50 && rsiValue <= 68) {
-      score += 20;
-      signals.push("RSI در محدوده مثبت");
-    } else if (rsiValue > 75) {
-      score -= 15;
-      signals.push("احتمال اشباع خرید");
-    } else if (rsiValue < 30) {
-      score += 5;
-      signals.push("احتمال اشباع فروش");
-    }
+    let score=0;
+    const signals=[];
 
-    if (macdValue.histogram > 0) {
-      score += 20;
-      signals.push("هیستوگرام MACD مثبت");
-    } else {
-      score -= 10;
-      signals.push("هیستوگرام MACD منفی");
-    }
+    if(price>e20){score+=15;signals.push("قیمت بالاتر از EMA20");}
+    else {score-=10;signals.push("قیمت پایین‌تر از EMA20");}
 
-    if (price > bands.middle) score += 10;
-    else score -= 5;
+    if(e20>e50){score+=15;signals.push("روند میان‌مدت مثبت");}
+    else score-=10;
 
-    if (volumeRatio !== null && volumeRatio >= 1.5) {
-      score += 10;
+    if(rv>=50&&rv<=68){score+=15;signals.push("RSI مثبت");}
+    else if(rv>75){score-=15;signals.push("احتمال اشباع خرید");}
+    else if(rv<30){score+=5;signals.push("احتمال اشباع فروش");}
+
+    if(mc.histogram>0){score+=20;signals.push("MACD مثبت");}
+    else score-=10;
+
+    if(price>bb.middle)score+=10;
+    else score-=5;
+
+    if(vr!==null&&vr>=1.5){
+      score+=10;
       signals.push("حجم بالاتر از میانگین");
     }
 
-    score = Math.max(0, Math.min(100, score));
+    if(st!==null&&st>50&&st<80)score+=5;
 
-    const recentLow = Math.min(...lows.slice(-20));
-    const stop = recentLow < price ? recentLow : price * 0.97;
-    const risk = price - stop;
+    score=Math.max(0,Math.min(100,score));
+
+    const recentLow=Math.min(...c.slice(-20).map(x=>x.low));
+    const stop=Math.min(recentLow,price*0.97);
+    const risk=price-stop;
 
     return {
       price,
-      rsi: Number(rsiValue.toFixed(2)),
-      macd: macdValue,
-      ema20,
-      ema50,
-      bollinger: bands,
-      volumeRatio,
+      ema20:e20,
+      ema50:e50,
+      rsi:Number(rv.toFixed(2)),
+      macd:mc,
+      bollinger:bb,
+      atr:volatility,
+      stochastic:st,
+      volumeRatio:vr,
       score,
       signals,
-      trend: price > ema20 && ema20 > ema50 ? "صعودی" :
-             price < ema20 && ema20 < ema50 ? "نزولی" : "خنثی",
-      stopLoss: stop,
-      targets: [
-        price + risk,
-        price + risk * 2,
-        price + risk * 3
+      trend:price>e20&&e20>e50?"صعودی":
+            price<e20&&e20<e50?"نزولی":"خنثی",
+      stopLoss:stop,
+      targets:[
+        price+risk,
+        price+2*risk,
+        price+3*risk
       ],
-      status: score >= 75 ? "بررسی برای خرید" :
-              score >= 55 ? "در انتظار تأیید" : "ضعیف"
+      status:score>=75?"فرصت قابل بررسی":
+             score>=55?"نیازمند تأیید":"ضعیف",
+      dataType:"تحلیل بر اساس کندل ورودی"
     };
   }
 
-  return { analyze, ema, rsi, macd, bollinger };
+  return {analyze,ema,rsi,macd,bollinger,atr,stochastic};
 })();
 
-if (typeof module !== "undefined") module.exports = SahamNegar;
+if(typeof window!=="undefined"){
+  window.SahamNegar=SahamNegar;
+}
