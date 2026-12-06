@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
+  <link rel="manifest" href="./manifest.json">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -182,5 +183,18 @@ document.getElementById('capitalView').textContent=(+saved).toLocaleString('fa-I
 }
 renderStocks();
 </script>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function() {
+    navigator.serviceWorker.register("./sw.js")
+      .then(function() {
+        console.log("سهام‌نگر آماده است");
+      })
+      .catch(function(error) {
+        console.error("خطای نصب:", error);
+      });
+  });
+}
+  </script>
 </body>
 </html>
