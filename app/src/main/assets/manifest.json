@@ -1,0 +1,13 @@
+{
+  "name": "بورس‌یار",
+  "short_name": "بورس‌یار",
+  "description": "دستیار هوشمند تحلیل و نوسان‌گیری بورس ایران",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "lang": "fa",
+  "dir": "rtl"
+}
