@@ -1,0 +1,43 @@
+
+name: BourseYar Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: دریافت پروژه
+        uses: actions/checkout@v4
+
+      - name: نصب Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: نصب Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: بررسی Gradle
+        run: |
+          if [ ! -f gradlew ]; then
+            echo "Gradle project not found"
+            exit 1
+          fi
+          chmod +x gradlew
+
+      - name: ساخت APK
+        run: ./gradlew assembleDebug
+
+      - name: ذخیره فایل نصب
+        uses: actions/upload-artifact@v4
+        with:
+          name: BourseYar-APK
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
